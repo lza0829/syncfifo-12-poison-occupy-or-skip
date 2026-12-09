@@ -18,6 +18,7 @@ const NAV = [
   ["/flags", "满空灯位"],
   ["/levels", "水位刻度"],
   ["/synth", "综合体检"],
+  ["/poison", "毒丸纪律"],
   ["/suite", "合取总评"],
   ["/contrast", "对照说明"],
 ];
@@ -68,6 +69,30 @@ function Board({ title, data, err, busy, onRefresh, extra }) {
           </tbody>
         </table>
       )}
+      {!!data?.tables?.length &&
+        data.tables.map((tbl, ti) => (
+          <div className="extra-table" key={ti}>
+            {tbl.caption && <h3>{tbl.caption}</h3>}
+            <table>
+              <thead>
+                <tr>
+                  {(tbl.headers || []).map((h) => (
+                    <th key={h}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {(tbl.rows || []).map((row, i) => (
+                  <tr key={i}>
+                    {row.map((cell, j) => (
+                      <td key={j}>{cell}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
     </section>
   );
 }
@@ -150,6 +175,48 @@ function SynthPage() {
   );
 }
 
+function PoisonPage() {
+  const { data, err, busy, load } = useUi("/api/poison", [], "POST");
+  const [flipErr, setFlipErr] = useState("");
+  const [flipping, setFlipping] = useState(false);
+  const active = data?.active_policy || "";
+  const isSkip = active === "poison_skip";
+
+  async function flip() {
+    setFlipping(true);
+    setFlipErr("");
+    try {
+      const next = isSkip ? "poison_occupy" : "poison_skip";
+      await api("/api/policy", { method: "POST", body: JSON.stringify({ policy: next }) });
+      await load();
+    } catch (e) {
+      setFlipErr(String(e.message || e));
+    } finally {
+      setFlipping(false);
+    }
+  }
+
+  return (
+    <Board
+      title="毒丸纪律"
+      data={data}
+      err={err || flipErr}
+      busy={busy}
+      onRefresh={load}
+      extra={
+        <>
+          <button type="button" disabled={busy || flipping} onClick={flip}>
+            {flipping ? "切换中…" : `翻面 → ${isSkip ? "占位毒丸" : "跳槽不占"}`}
+          </button>
+          <span className={"policy-switch" + (isSkip ? " skip" : " occupy")}>
+            当前：{isSkip ? "跳槽不占 poison_skip" : "占位毒丸 poison_occupy"}
+          </span>
+        </>
+      }
+    />
+  );
+}
+
 function SuitePage() {
   const { data, err, busy, load } = useUi("/api/suite", [], "POST");
   return (
@@ -210,6 +277,7 @@ export default function App() {
         <Route path="/flags" element={<FlagsPage />} />
         <Route path="/levels" element={<LevelsPage />} />
         <Route path="/synth" element={<SynthPage />} />
+        <Route path="/poison" element={<PoisonPage />} />
         <Route path="/suite" element={<SuitePage />} />
         <Route path="/contrast" element={<ContrastPage />} />
       </Routes>

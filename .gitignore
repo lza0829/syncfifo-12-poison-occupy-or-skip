@@ -1,0 +1,13 @@
+# 仿真/综合中间产物
+data/runs/*.vvp
+data/runs/*.vcd
+data/runs/*.fst
+data/runs/*.vcd.gz
+
+# 前端构建产物
+frontend/node_modules/
+frontend/dist/
+
+# Python 缓存
+__pycache__/
+*.pyc

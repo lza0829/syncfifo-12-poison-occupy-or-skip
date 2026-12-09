@@ -6,12 +6,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import FastAPI
+from fastapi import Body, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from harness import suite
 
-app = FastAPI(title="纹深", version="0.2.0")
+app = FastAPI(title="纹深", version="0.3.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -29,8 +29,14 @@ def ui_only(payload: dict) -> dict:
     }
     if payload.get("table") is not None:
         out["table"] = payload["table"]
+    if payload.get("tables") is not None:
+        out["tables"] = payload["tables"]
     if payload.get("report"):
         out["report"] = payload["report"]
+    if "active_policy" in payload:
+        out["active_policy"] = payload["active_policy"]
+    if "swap_ok" in payload:
+        out["swap_ok"] = bool(payload["swap_ok"])
     if "ok" in payload:
         out["ok"] = bool(payload["ok"])
     # Never forward keys like log / raw / dump / payload / json
@@ -87,3 +93,23 @@ def api_suite():
 @app.get("/api/contrast")
 def api_contrast():
     return ui_only(suite.contrast_view())
+
+
+@app.get("/api/poison")
+def api_poison():
+    return ui_only(suite.poison_view())
+
+
+@app.get("/api/policy")
+def api_policy_get():
+    return ui_only(suite.poison_policy_view())
+
+
+@app.post("/api/policy")
+def api_policy_set(body: dict = Body(default={})):
+    policy = (body or {}).get("policy") or (body or {}).get("active") or ""
+    try:
+        return ui_only(suite.set_active_policy(policy))
+    except ValueError as exc:
+        return {"title": "毒丸纪律翻面", "summary": str(exc),
+                "lines": [str(exc)], "ok": False}
